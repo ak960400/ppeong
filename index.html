@@ -109,6 +109,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:#fff}
 .item .pv{height:78px;display:grid;place-items:center;font-size:44px}
 .item .nm{font-family:"Black Han Sans";font-size:16px}
 .item .ds{font-size:12px;opacity:.8;min-height:16px}
+.miniImg{width:100px;height:100px;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .mini{position:relative;width:46px;height:74px}
 .mini i{position:absolute;display:block;border-radius:50%}
 .mini .lg{width:12px;height:18px;border-radius:4px;bottom:0}
@@ -248,13 +249,14 @@ const persist = () => { try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)
 
 /* ================= 상점 물건 ================= */
 const SKINS = [
-  {k:'basic', name:'기본 대원',   price:0,    body:0x2f7cff, vest:0x1e4fae, helm:0x1f9d55, belt:0xffd43b, leg:0x334155},
-  {k:'red',   name:'빨강 특공대', price:300,  body:0xff3b4f, vest:0xa3122a, helm:0x2a2a2a, belt:0xffffff, leg:0x3a1a1a},
-  {k:'ninja', name:'그림자 닌자', price:800,  body:0x34344a, vest:0x15151f, helm:0x15151f, belt:0xff3b4f, leg:0x15151f},
-  {k:'astro', name:'우주 대원',   price:1500, body:0xf2f5ff, vest:0x9aa4c4, helm:0x7cd4ff, belt:0xff9a1f, leg:0xcfd6ee},
-  {k:'berry', name:'딸기 부대',   price:2500, body:0xff7fc4, vest:0xff4fa0, helm:0xff3b4f, belt:0x7cff9c, leg:0xb03a7a},
-  {k:'dino',  name:'공룡 대원',   price:4000, body:0x5ed65e, vest:0x2f9a3a, helm:0x3fbf4a, belt:0xffd23a, leg:0x2a6a2a},
-  {k:'gold',  name:'황금 기사',   price:7000, body:0xffc83a, vest:0xd99a12, helm:0xfff1a8, belt:0xff3b4f, leg:0x8a5a10},
+  // 3D 캐릭터: Kenney Mini Characters (CC0)
+  {k:'basic', name:'초록 모자 대원', price:0,    m:'soldier'},
+  {k:'red',   name:'머리띠 특공대', price:300,  m:'female-c'},
+  {k:'ninja', name:'애꾸눈 해적',   price:800,  m:'male-g'},
+  {k:'astro', name:'꼬마 로봇',     price:1500, m:'robot'},
+  {k:'berry', name:'보라 외계인',   price:2500, m:'alien'},
+  {k:'dino',  name:'좀비 대원',     price:4000, m:'zombie'},
+  {k:'gold',  name:'황금 기사',     price:7000, m:'knight', tint:[1.55,1.2,.45]},
 ];
 const BULLETS = [
   {k:'yellow', name:'번쩍 노랑', price:0,    c:[3,2.4,.5], css:'#ffe14a'},
@@ -297,6 +299,20 @@ const THEMES = [
  {name:'구름 하늘 성', sky:['#6cbfff','#fffaf0'], fog:0xedf7ff, g1:'#ffffff',g2:'#eef4ff', tr:'#ffe7a3',tr2:'#ffdc85', edge:0xffc400, prop:8, enemy:8, ec:[0xd5dff0,0x8fa3c4], boss:0x8f7bff, bossName:'번개 구름 왕', root:65},
  {name:'우주 은하 기지', sky:['#05031a','#22125e'], fog:0x120a3a, g1:'#0f0b2e',g2:'#15103c', tr:'#5a6488',tr2:'#4c5578', edge:0x7cff4f, prop:9, enemy:9, ec:[0x7cff4f,0xb07bff], boss:0x7cff4f, bossName:'은하수 모선', root:60, dark:true},
 ];
+// 테마별 3D 적·보스 (Quaternius 몬스터, CC0 · poly.pizza)
+const THEME_MODELS = [
+  {em:'blob',    eh:1.15, bm:'golem',     bossName:'왕관 날개 대왕'},
+  {em:'spiky',   eh:1.2,  bm:'squidle',   bossName:'젤리 박쥐 킹'},
+  {em:'crab',    eh:1.0,  bm:'orc',       bossName:'오크 해적 선장'},
+  {em:'cactoro', eh:1.45, bm:'giant',     bossName:'모래 거인'},
+  {em:'yeti',    eh:1.4,  bm:'yeti',      bossName:'빙산 설인 왕'},
+  {em:'mushnub', eh:1.15, bm:'mushking',  bossName:'버섯 대왕'},
+  {em:'ghost',   eh:1.35, bm:'demon',     bossName:'네온 악마'},
+  {em:'dino',    eh:1.4,  bm:'dragon',    bossName:'마그마 드래곤'},
+  {em:'bee',     eh:1.2,  bm:'bluedemon', bossName:'번개 도깨비'},
+  {em:'alien',   eh:1.35, bm:'skeleton',  bossName:'우주 해골 장군'},
+];
+THEMES.forEach((T,i)=>Object.assign(T,THEME_MODELS[i]));
 const themeOf = s => s>100 ? null : Math.floor((s-1)/10);
 
 /* ================= 렌더러 ================= */
@@ -353,63 +369,106 @@ function eyes(y,z,sp=.14,r=.09,pupil=0x111111){
           part(S(r*.55,6,4),pupil,-sp,y,z+r*.62), part(S(r*.55,6,4),pupil,sp,y,z+r*.62)];
 }
 
-// 병사 (뒤에서 보임, 총은 -z 방향)
-function buildSoldierGeo(k){
-  const sk = SKINS.find(s=>s.k===k) || SKINS[0];
-  const p = [
-    part(B(.13,.28,.14),sk.leg,-.1,.14,0), part(B(.13,.28,.14),sk.leg,.1,.14,0),
-    part(C(.2,.24,.42,10),sk.body,0,.48,0), part(B(.42,.06,.3),sk.belt,0,.34,0),
-    part(B(.3,.26,.12),sk.vest,0,.52,.16),
-    part(S(.16,10,8),0xffd7b0,0,.84,0), part(HALF(.185),sk.helm,0,.88,0),
-    part(S(.028,6,4),0x222222,-.06,.84,-.15), part(S(.028,6,4),0x222222,.06,.84,-.15), part(B(.07,.015,.02),0xc0504d,0,.77,-.155),
-    part(B(.07,.08,.46),0x222222,.18,.56,-.2), part(B(.05,.05,.05),sk.belt,.18,.56,-.44),
-  ];
-  if (k==='dino') p.push(part(K(.06,.16,5),0xffd23a,0,1.1,.02),part(K(.05,.13,5),0xffd23a,0,1.04,.14),part(K(.05,.13,5),0xffd23a,0,1.04,-.1));
-  if (k==='gold') p.push(part(K(.05,.22,6),0xff3b4f,0,1.12,0));
-  if (k==='ninja') p.push(part(B(.34,.05,.05),0xff3b4f,0,.86,.02),part(B(.04,.04,.2),0xff3b4f,0,.86,.2,.5));
-  if (k==='astro') p.push(part(B(.2,.18,.12),0xcfd6ee,0,.6,-.18),part(C(.02,.02,.2,5),0xcfd6ee,.1,1.08,0),part(S(.04,6,4),0xff3b4f,.1,1.19,0));
-  return merge(p);
+/* ================= 3D 캐릭터 모델 (무료 CC0: Kenney · Quaternius) =================
+   애니메이션을 프레임 몇 장으로 미리 구워서, 수백 마리를 한 번에 그려도 가볍게 한다. */
+const gltfLoader = new GLTFLoader();
+const gltfCache = {};
+const loadGLTF = url => gltfCache[url] || (gltfCache[url] = new Promise((res,rej)=>gltfLoader.load(url,res,undefined,rej)));
+const _v = new THREE.Vector3(), _c = new THREE.Color();
+function texSampler(tex){
+  if (!tex || !tex.image) return null;
+  const im=tex.image, w=im.width, h=im.height, cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const g=cv.getContext('2d'); g.drawImage(im,0,0); const d=g.getImageData(0,0,w,h).data;
+  return (u,v,out)=>{ u-=Math.floor(u); v-=Math.floor(v); const x=Math.min(w-1,(u*w)|0), y=Math.min(h-1,(v*h)|0), i=(y*w+x)*4;
+    return out.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255, THREE.SRGBColorSpace); };
 }
-let soldierGeo = buildSoldierGeo(save.skin);
-
-function enemyGeo(type, c1, c2){
-  switch(type){
-  case 0: return merge([part(B(.15,.25,.15),0x555555,-.15,.12,0),part(B(.15,.25,.15),0x555555,.15,.12,0),
-    part(B(.62,.55,.46),c1,0,.5,0),part(B(.3,.2,.05),0xffe066,0,.52,.24),part(B(.48,.36,.42),c2,0,1.0,0),
-    part(C(.03,.03,.25,6),0x777777,0,1.3,0),part(S(.08,8,6),0xff3b3b,0,1.45,0),
-    part(C(.07,.07,.3,8),0xcccccc,.42,.55,0,0,0,Math.PI/2), ...eyes(1.02,.2,.12,.08)]);
-  case 1: return merge([part(S(.44,14,10),c1,0,.38,0,0,0,0,1,.82,1),part(S(.15,8,6),c2,0,.78,0),
-    part(S(.1,8,6),0xffffff,.22,.55,.2), ...eyes(.48,.34,.15,.1)]);
-  case 2: return merge([part(S(.42,12,8),c1,0,.35,0,0,0,0,1.25,.6,.9),part(S(.19,8,6),c1,-.6,.45,.25),part(S(.19,8,6),c1,.6,.45,.25),
-    part(B(.08,.08,.2),c2,-.6,.45,.42),part(B(.08,.08,.2),c2,.6,.45,.42),
-    part(C(.03,.03,.3,6),c1,-.13,.62,.15),part(C(.03,.03,.3,6),c1,.13,.62,.15), ...eyes(.8,.18,.13,.09)]);
-  case 3: return merge([part(C(.28,.3,.9,12),c1,0,.45,0),part(S(.27,12,8),c1,0,1.02,0),
-    part(C(.315,.315,.07,12),c2,0,.3,0,0,0,.15),part(C(.31,.31,.07,12),c2,0,.6,0,0,0,-.12),part(C(.29,.29,.07,12),c2,0,1.08,0,0,0,.2),
-    part(B(.1,.5,.1),c1,-.36,.75,.18,-1.2),part(B(.1,.5,.1),c1,.36,.75,.18,-1.2), ...eyes(1.0,.22,.1,.08,0xff5a00)]);
-  case 4: return merge([part(S(.4,12,8),c1,0,.38,0),part(S(.28,12,8),c1,0,.92,0),
-    part(C(.18,.18,.28,10),0x222244,0,1.27,0),part(C(.3,.3,.04,12),0x222244,0,1.13,0),part(B(.38,.06,.05),0xff4040,0,1.16,0),
-    part(K(.05,.28,6),0xff8c1a,0,.9,.36,Math.PI/2), part(S(.05,6,4),0x222222,0,.55,.37),part(S(.05,6,4),0x222222,0,.38,.4),
-    part(S(.045,6,4),0x111111,-.1,1.0,.25),part(S(.045,6,4),0x111111,.1,1.0,.25),
-    part(B(.12,.05,.5),c2,0,.72,0,0,0,0)]);
-  case 5: return merge([part(S(.44,14,10),c1,0,.33,0,0,0,0,1,.75,1),part(K(.3,.62,10),0x6b3fd1,0,.92,-.05,-.2),part(C(.42,.42,.04,14),0x6b3fd1,0,.62,0),
-    part(S(.06,6,4),0xffe14a,0,1.2,-.15), ...eyes(.42,.36,.15,.1)]);
-  case 6: return merge([part(S(.38,14,10),c1,0,.78,0),part(C(.38,.46,.6,14),c1,0,.42,0),
-    part(S(.13,8,6),0x150a30,-.14,.82,.3,0,0,0,1,1.35,.6),part(S(.13,8,6),0x150a30,.14,.82,.3,0,0,0,1,1.35,.6),
-    part(S(.06,6,4),glow(c2,2.2),-.12,.86,.36),part(S(.06,6,4),glow(c2,2.2),.16,.86,.36),
-    part(S(.12,8,6),c1,-.46,.55,0),part(S(.12,8,6),c1,.46,.55,0)]);
-  case 7: return merge([part(S(.38,12,8),c1,0,.5,0,0,0,0,1,.9,1.25),part(B(.4,.36,.52),c1,0,.86,.36),part(B(.36,.08,.2),0xffffff,0,.74,.6),
-    part(K(.18,.75,8),c1,0,.48,-.62,-Math.PI/2),part(K(.07,.2,6),c2,0,.92,-.05),part(K(.07,.2,6),c2,0,.86,-.28),part(K(.07,.2,6),c2,0,1.02,.2),
-    part(B(.14,.3,.16),c1,-.18,.15,.05),part(B(.14,.3,.16),c1,.18,.15,.05), ...eyes(.96,.52,.12,.07)]);
-  case 8: return merge([part(S(.36,12,8),c1,0,.62,0),part(S(.28,12,8),c1,-.32,.52,0),part(S(.28,12,8),c1,.32,.52,0),part(S(.25,12,8),c2,0,.9,-.05),
-    part(B(.2,.05,.05),0x333344,-.14,.78,.33,0,0,-.4),part(B(.2,.05,.05),0x333344,.14,.78,.33,0,0,.4),
-    part(K(.08,.3,4),glow(0xffd23a,1.6),0,.18,0,Math.PI), ...eyes(.66,.3,.13,.08)]);
-  case 9: return merge([part(C(.15,.26,.5,10),c2,0,.3,0),part(S(.38,14,10),c1,0,.88,0,0,0,0,1.15,1,1),
-    part(C(.02,.02,.3,6),c1,-.18,1.3,0,0,0,.3),part(C(.02,.02,.3,6),c1,.18,1.3,0,0,0,-.3),
-    part(S(.06,6,4),glow(0xffd23a,2),-.24,1.44,0),part(S(.06,6,4),glow(0xffd23a,2),.24,1.44,0),
-    part(S(.12,8,6),0x111122,-.15,.9,.3,0,0,0,1,1.4,.6),part(S(.12,8,6),0x111122,.15,.9,.3,0,0,0,1,1.4,.6)]);
+const clipName = c => c.name.split('|').pop().toLowerCase();
+function clipBy(anims, ...names){ for (const n of names){ const c=anims.find(a=>clipName(a)===n); if (c) return c; } return null; }
+// root 를 clips 로 움직이며 F 장을 구움 → 위치만 다른 BufferGeometry 배열
+const _hsl={h:0,s:0,l:0};
+function vivid(c){ c.getHSL(_hsl); return c.setHSL(_hsl.h, Math.min(1,_hsl.s*1.3), Math.min(.78,_hsl.l*1.45+.08)); }
+function bakeFrames(root, clips, F, {height=1, flip=false, bright=false}={}){
+  const mixer = new THREE.AnimationMixer(root);
+  clips.filter(Boolean).forEach(c=>mixer.clipAction(c).play());
+  const D = Math.max(.001, ...clips.filter(Boolean).map(c=>c.duration));
+  const info=[]; root.updateMatrixWorld(true);
+  root.traverse(o=>{ if(!o.isMesh || !o.visible) return;
+    const g=o.geometry, n=g.attributes.position.count, col=new Float32Array(n*3);
+    const mat=Array.isArray(o.material)?o.material[0]:o.material, smp=texSampler(mat.map), uv=g.attributes.uv, vc=g.attributes.color;
+    for (let i=0;i<n;i++){ if(smp&&uv) smp(uv.getX(i),uv.getY(i),_c); else _c.setRGB(1,1,1);
+      _c.multiply(mat.color); if(vc){ _c.r*=vc.getX(i); _c.g*=vc.getY(i); _c.b*=vc.getZ(i); }
+      if (bright) vivid(_c);
+      col[i*3]=_c.r; col[i*3+1]=_c.g; col[i*3+2]=_c.b; }
+    info.push({o,n,col}); });
+  const total=info.reduce((s,x)=>s+x.n,0), idx=[]; let off=0;
+  const colAll=new Float32Array(total*3);
+  for (const x of info){ const g=x.o.geometry;
+    if (g.index) for(let i=0;i<g.index.count;i++) idx.push(g.index.getX(i)+off); else for(let i=0;i<x.n;i++) idx.push(i+off);
+    colAll.set(x.col, off*3); off+=x.n; }
+  const index=new THREE.BufferAttribute(total>65535?new Uint32Array(idx):new Uint16Array(idx),1), colorAttr=new THREE.BufferAttribute(colAll,3);
+  const frames=[]; let fit=null;
+  for (let k=0;k<F;k++){
+    mixer.setTime(D*k/F); root.updateMatrixWorld(true);
+    const pos=new Float32Array(total*3); let p=0;
+    for (const x of info){ const o=x.o; for(let i=0;i<x.n;i++){ o.getVertexPosition(i,_v); if (_v.x!==_v.x || _v.y!==_v.y) _v.fromBufferAttribute(o.geometry.attributes.position,i); _v.applyMatrix4(o.matrixWorld); pos[p++]=_v.x; pos[p++]=_v.y; pos[p++]=_v.z; } }
+    if (!fit){ let a=[1e9,1e9,1e9], b=[-1e9,-1e9,-1e9];
+      for (let i=0;i<total*3;i++){ const j=i%3; if(pos[i]<a[j])a[j]=pos[i]; if(pos[i]>b[j])b[j]=pos[i]; }
+      fit={s:height/(b[1]-a[1]), cx:(a[0]+b[0])/2, cz:(a[2]+b[2])/2, y0:a[1], w:(b[0]-a[0])*height/(b[1]-a[1])}; }
+    for (let i=0;i<total;i++){ let X=(pos[i*3]-fit.cx)*fit.s, Y=(pos[i*3+1]-fit.y0)*fit.s, Z=(pos[i*3+2]-fit.cz)*fit.s;
+      if (flip){ X=-X; Z=-Z; } pos[i*3]=X; pos[i*3+1]=Y; pos[i*3+2]=Z; }
+    const g=new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',colorAttr);
+    g.computeVertexNormals(); g.computeBoundingSphere(); frames.push(g);
   }
+  mixer.stopAllAction(); mixer.uncacheRoot(root);
+  return {frames, fit};
 }
+const FR = 8;  // 동작 프레임 수
+// 병사(옷) 모델: 걷기 + 총 들기, 서 있기
+const skinCache = {};
+function loadSkin(k){
+  const sk = SKINS.find(s=>s.k===k) || SKINS[0];
+  if (skinCache[sk.k]) return skinCache[sk.k];
+  return skinCache[sk.k] = Promise.all([loadGLTF('models/k/'+sk.m+'.glb'), loadGLTF('models/k/weapon-shooter.glb')]).then(([g,w])=>{
+    const root = SkeletonUtils.clone(g.scene);
+    const arm = root.getObjectByName('arm-right');
+    if (arm){ const gun=w.scene.clone(); gun.position.set(-.25,-.02,0); gun.rotation.set(0,-Math.PI/2,0); gun.scale.setScalar(1.3); arm.add(gun); }
+    const A=g.animations, walk=clipBy(A,'walk'), hold=clipBy(A,'holding-right'), idle=clipBy(A,'idle');
+    const noArms = c => c ? new THREE.AnimationClip(c.name+'_na', c.duration, c.tracks.filter(t=>!/arm-(left|right)/.test(t.name))) : null;
+    const W = bakeFrames(root, [noArms(walk), hold], FR, {height:1.05, flip:true});
+    const I = bakeFrames(root, [noArms(idle), hold], FR, {height:1.05, flip:true});
+    return {walk:W.frames, idle:I.frames, tint: sk.tint ? new THREE.Color(...sk.tint) : null};
+  });
+}
+// 적 모델: 걷기(또는 날기) 프레임
+const enemyCache = {};
+function loadEnemy(t){
+  const T=THEMES[t]; if (enemyCache[T.em]) return enemyCache[T.em];
+  return enemyCache[T.em] = loadGLTF('models/m/'+T.em+'.glb').then(g=>{
+    const root=SkeletonUtils.clone(g.scene);
+    const c = clipBy(g.animations,'walk','fast_flying','flying','run','flying_idle','idle');
+    return bakeFrames(root,[c],FR,{height:T.eh, bright:true});
+  });
+}
+// 보스 모델: 진짜 뼈대 애니메이션(한 마리라 가벼움)
+function loadBoss(t){ return loadGLTF('models/m/'+THEMES[t].bm+'.glb'); }
+const BOSS_ANIM = {Walking:['walk','fast_flying','run','flying_idle'], Idle:['idle','flying_idle'], Jump:['jump','hitreact','hitrecieve','no'],
+  Running:['run','fast_flying','walk'], Punch:['punch','attack','headbutt','bite_front','weapon'], Death:['death']};
 
+// 프레임마다 다른 InstancedMesh: 각 병사·적은 자기 박자에 맞는 프레임에 들어간다
+class AnimInst{
+  constructor(max, fps=9){ this.max=max; this.fps=fps; this.sets={}; this.cnt={}; this.group=new THREE.Group(); scene.add(this.group); }
+  setFrames(name, frames){
+    (this.sets[name]||[]).forEach(m=>{ this.group.remove(m); m.dispose(); });
+    this.sets[name] = frames.map(g=>{ const m=new THREE.InstancedMesh(g,unitMat,this.max); m.frustumCulled=false; m.count=0;
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0,white); this.group.add(m); return m; });
+    this.cnt[name]=new Int32Array(frames.length);
+  }
+  begin(){ for (const k in this.cnt) this.cnt[k].fill(0); }
+  put(name, t, mat, col){ const s=this.sets[name]; if(!s) return; const F=s.length, f=((Math.floor(t*this.fps)%F)+F)%F, i=this.cnt[name][f]++;
+    if (i>=this.max) return; s[f].setMatrixAt(i,mat); s[f].setColorAt(i,col||white); }
+  end(){ for (const k in this.sets) this.sets[k].forEach((m,f)=>{ m.count=Math.min(this.cnt[k][f],this.max); m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; }); }
+  clear(){ this.begin(); this.end(); }
+}
 function propGeo(type){
   const parts=[];
   switch(type){
@@ -501,23 +560,27 @@ function updateProps(dz){
 /* ================= 무리(인스턴스) ================= */
 const unitMat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.5, metalness:.05});
 const MAXV = 260;
-const sMesh = new THREE.InstancedMesh(soldierGeo, unitMat, MAXV); sMesh.frustumCulled=false; scene.add(sMesh);
-const gMesh = new THREE.InstancedMesh(soldierGeo, unitMat, 4); gMesh.frustumCulled=false; scene.add(gMesh);
-const white = new THREE.Color(1,1,1), tmpC = new THREE.Color();
-for (let i=0;i<MAXV;i++) sMesh.setColorAt(i, white);
-for (let i=0;i<4;i++) gMesh.setColorAt(i, new THREE.Color(1.6,1.3,.5));
+const white = new THREE.Color(1,1,1), tmpC = new THREE.Color(), giantC = new THREE.Color(1.6,1.3,.5);
+const sInst = new AnimInst(MAXV+4, 9);   // 우리 부대
+let skinTint = null;
 const armyShadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));
 armyShadow.rotation.x=-Math.PI/2; armyShadow.position.y=.03; scene.add(armyShadow);
 
 const EMAX = 450;
-let eMesh = null;
+const eInst = new AnimInst(EMAX, 8);     // 적 무리
+let enemyTheme = -1;
 function setEnemyTheme(t){
-  const T = THEMES[t];
-  if (eMesh){ scene.remove(eMesh); eMesh.geometry.dispose(); }
-  eMesh = new THREE.InstancedMesh(enemyGeo(T.enemy, T.ec[0], T.ec[1]), unitMat, EMAX); eMesh.frustumCulled=false;
-  for (let i=0;i<EMAX;i++) eMesh.setColorAt(i, white);
-  eMesh.count = 0; scene.add(eMesh);
+  enemyTheme = t;
+  loadEnemy(t).then(r=>{ if (enemyTheme===t) eInst.setFrames('walk', r.frames); }).catch(e=>console.warn('enemy model',e));
+  loadBoss(t).catch(()=>{});            // 보스도 미리 받아 두기
 }
+function setSkin(k){
+  return loadSkin(k).then(r=>{ sInst.setFrames('walk', r.walk); sInst.setFrames('idle', r.idle); skinTint=r.tint; }).catch(e=>console.warn('skin model',e));
+}
+const modelsReady = setSkin(save.skin);
+modelsReady.then(()=>{ $('loadMsg').textContent=''; });
+// 남는 시간에 나머지 테마 모델도 받아 두기(오프라인 대비)
+modelsReady.then(async ()=>{ for (let t=0;t<10;t++){ try{ await loadEnemy(t); await loadBoss(t); }catch(e){} } });
 
 const BMAX = 500;
 const bMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.13,6,4), new THREE.MeshBasicMaterial({toneMapped:false}), BMAX);
@@ -653,10 +716,6 @@ const barrelMat = new THREE.MeshStandardMaterial({color:0xc98a3d,roughness:.6});
 const hoopMat = new THREE.MeshStandardMaterial({color:0x555566,metalness:.6,roughness:.4});
 const hoopGeo = new THREE.CylinderGeometry(.88,.88,.12,16);
 
-// 보스용 무료 3D 모델 (Quaternius RobotExpressive, CC0)
-let robotGLTF = null;
-new GLTFLoader().load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
-  g => { robotGLTF = g; $('loadMsg').textContent=''; }, undefined, () => { $('loadMsg').textContent=''; });
 
 /* ================= 게임 상태 ================= */
 let state='title', paused=false, timeScale=1, slowT=0;
@@ -897,23 +956,27 @@ let pendingTheme=null;
 function spawnBoss(ev){
   const T=THEMES[ev.t??curTheme];
   const root=new THREE.Group(); scene.add(root);
-  let mixer=null, actions={}, mats=[], model;
-  if (robotGLTF){
-    model = SkeletonUtils.clone(robotGLTF.scene);
-    model.scale.setScalar(1.9);
-    const tint=new THREE.Color(T.boss);
-    model.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.color.lerp(tint,.7); o.material.emissive=new THREE.Color(0); mats.push(o.material); o.frustumCulled=false; } });
-    mixer=new THREE.AnimationMixer(model);
-    for(const clip of robotGLTF.animations) actions[clip.name]=mixer.clipAction(clip);
-  } else {
-    model=new THREE.Mesh(enemyGeo(T.enemy,T.ec[0],T.ec[1]), new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}));
-    model.scale.setScalar(4.5); mats.push(model.material); model.material.emissive=new THREE.Color(0);
-  }
+  let mixer=null, actions={}, mats=[], model=new THREE.Group(), bossH=6.6;
+  const ti = ev.t ?? curTheme, g = gltfCache['models/m/'+THEMES[ti].bm+'.glb'];
+  const build = gl=>{
+    const m = SkeletonUtils.clone(gl.scene);
+    // 크기 맞추기: 첫 자세의 실제 높이로 5.2 정도
+    const probe = bakeFrames(SkeletonUtils.clone(gl.scene), [clipBy(gl.animations,'idle','flying_idle')], 1, {height:1});
+    const h0 = 1/probe.fit.s; probe.frames.forEach(f=>f.dispose());
+    const sc = bossH/h0; m.scale.setScalar(sc);
+    m.position.set(-probe.fit.cx*sc, -probe.fit.y0*sc, -probe.fit.cz*sc);
+    m.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); vivid(o.material.color); o.material.metalness=0; o.material.roughness=.6; o.material.emissive=new THREE.Color(0); mats.push(o.material); o.frustumCulled=false; o.castShadow=false; } });
+    model.add(m);
+    mixer=new THREE.AnimationMixer(m);
+    for (const k in BOSS_ANIM){ const c=clipBy(gl.animations,...BOSS_ANIM[k]); if(c) actions[k]=mixer.clipAction(c); }
+    if (boss){ boss.mixer=mixer; boss.cur=null; playBoss(boss.st==='approach'?'Walking':'Idle'); }
+  };
   root.add(model);
+  (g || loadBoss(ti)).then(build).catch(e=>console.warn('boss model',e));
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.y=.04; root.add(sh);
   // 왕관
   const crown=new THREE.Mesh(merge([part(C(.7,.6,.4,10),glow(0xffd23a,1.4)),...[0,1,2,3,4].map(i=>part(K(.16,.45,4),glow(0xffd23a,1.4),Math.cos(i*1.2566)*.6,.4,Math.sin(i*1.2566)*.6))]),new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
-  crown.position.y=6.6; root.add(crown);
+  crown.position.y=bossH+.6; root.add(crown);
   boss={root, model, mixer, actions, mats, crown, hp:ev.hp, max:ev.hp, ev, x:0, z:traveled-ev.d-24, homeZ:-24, st:'approach', timer:0, lane:0, flash:0,
         btype:ev.btype, orbs:[], orbT:0, tele:null, cur:null, E:ev.E, s:ev.s, dead:false};
   playBoss('Walking');
@@ -1117,14 +1180,13 @@ function update(dt){
     const r=.27*Math.sqrt(i+.5), a=i*2.39996;
     slotX[i] += (army.x+Math.cos(a)*r - slotX[i])*Math.min(1,dt*9);
     slotZ[i] += (Math.sin(a)*r*.85 - slotZ[i])*Math.min(1,dt*9);
-    const bob=Math.abs(Math.sin(clock*12+i*1.7))*.09;
-    m4.makeScale(.8,.8,.8); m4.setPosition(slotX[i],bob,slotZ[i]); sMesh.setMatrixAt(i,m4);
-    sMesh.setColorAt(i, fever>0 ? tmpC.setRGB(1.6,1.3,.4) : white);
   }
-  prevVis=vis; sMesh.count=vis; sMesh.instanceMatrix.needsUpdate=true; if(sMesh.instanceColor) sMesh.instanceColor.needsUpdate=true;
-  gMesh.count=army.giants.length;
-  army.giants.forEach((g,i)=>{ const bob=Math.abs(Math.sin(clock*8+i))*.15; m4.makeScale(2.3,2.3,2.3); m4.setPosition(army.x+(i-(army.giants.length-1)/2)*1.4,bob,-army.r-.9); gMesh.setMatrixAt(i,m4); });
-  gMesh.instanceMatrix.needsUpdate=true;
+  sInst.begin();
+  const sCol = fever>0 ? tmpC.setRGB(1.6,1.3,.4) : (skinTint||white);
+  for (let i=0, nv=Math.min(vis,drawCapS); i<nv; i++){ m4.makeScale(.8,.8,.8); m4.setPosition(slotX[i],0,slotZ[i]); sInst.put('walk', clock+i*.37, m4, sCol); }
+  prevVis=vis;
+  army.giants.forEach((g,i)=>{ m4.makeScale(2.3,2.3,2.3); m4.setPosition(army.x+(i-(army.giants.length-1)/2)*1.4,0,-army.r-.9); sInst.put('walk', clock*.8+i*.5, m4, giantC); });
+  sInst.end();
   armyShadow.position.x=army.x; armyShadow.scale.setScalar(army.r*2.6+.5);
   if (army.n>maxArmy) maxArmy=army.n;
 
@@ -1178,12 +1240,12 @@ function update(dt){
     if (e.z>6){ enemies.splice(i,1); }
   }
   const T=THEMES[curTheme];
-  eMesh.count=Math.min(enemies.length,EMAX);
-  for (let i=0;i<eMesh.count;i++){ const e=enemies[i];
-    const sq=1+Math.sin(clock*9+e.wob)*.08, s=e.s*(e.flash>0?1.15:1);
-    m4.makeScale(s/sq*.9,s*sq,s*.9); m4.setPosition(e.x,Math.abs(Math.sin(clock*7+e.wob))*.12,e.z); eMesh.setMatrixAt(i,m4);
-    eMesh.setColorAt(i, e.flash>0 ? tmpC.setRGB(3,3,3) : white); }
-  eMesh.instanceMatrix.needsUpdate=true; if(eMesh.instanceColor) eMesh.instanceColor.needsUpdate=true;
+  eInst.begin();
+  for (let i=0, n=Math.min(enemies.length,drawCapE); i<n; i++){ const e=enemies[i];
+    const s=e.s*(e.flash>0?1.12:1);
+    m4.makeRotationY(Math.max(-.6,Math.min(.6,(army.x-e.x)*.25))); m4.scale(_v.set(s,s,s)); m4.setPosition(e.x,0,e.z);
+    eInst.put('walk', clock*(1+e.speed*.08)+e.wob, m4, e.flash>0 ? tmpC.setRGB(3,3,3) : white); }
+  eInst.end();
 
   // 문
   for (let i=gates.length-1;i>=0;i--){
@@ -1362,11 +1424,23 @@ function renderUpg(){
 function burstUI(el){ el.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:250}); }
 
 let shopTab='skin';
+// 상점 그림: 3D 모델을 직접 찍어서 쓴다
+const thumbCache = {}; let thumbR = null;
+function skinThumb(k){
+  if (thumbCache[k]) return thumbCache[k];
+  return thumbCache[k] = loadSkin(k).then(r=>{
+    if (!thumbR){ thumbR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); thumbR.setSize(168,168); thumbR.outputColorSpace = THREE.SRGBColorSpace; }
+    const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x8866aa,1.5)); const d=new THREE.DirectionalLight(0xffffff,1.8); d.position.set(2,4,5); sc.add(d);
+    const m=new THREE.Mesh(r.idle[0], new THREE.MeshStandardMaterial({vertexColors:true, roughness:.5, color: r.tint ? r.tint.clone().multiplyScalar(.85) : 0xffffff}));
+    m.rotation.y = Math.PI*.82; sc.add(m);
+    const cam=new THREE.PerspectiveCamera(30,1,.05,20); cam.position.set(0,.78,2.35); cam.lookAt(0,.52,0);
+    thumbR.render(sc,cam); return thumbR.domElement.toDataURL('image/png');
+  });
+}
 function miniSoldier(sk){
-  const h=c=>'#'+new THREE.Color(c).getHexString();
-  return `<div class="mini"><i class="lg" style="left:11px;background:${h(sk.leg)}"></i><i class="lg" style="left:23px;background:${h(sk.leg)}"></i>
-    <i class="bd" style="background:${h(sk.body)}"></i><i class="bt" style="background:${h(sk.belt)}"></i><i class="gn"></i>
-    <i class="hd"></i><i class="hm" style="background:${h(sk.helm)}"></i></div>`;
+  const id='th_'+sk.k+'_'+Math.random().toString(36).slice(2,7);
+  skinThumb(sk.k).then(url=>{ const el=document.getElementById(id); if(el) el.src=url; }).catch(()=>{});
+  return `<img class="miniImg" id="${id}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`;
 }
 function renderShop(){
   const P=$('shopPanel');
@@ -1399,18 +1473,17 @@ function renderShop(){
     const tip=document.createElement('div'); tip.style.cssText='grid-column:1/3;opacity:.75;font-size:13px;text-align:center;line-height:1.5'; tip.textContent='부스터는 다음 전투 시작할 때 1개씩 자동으로 써요.'; box.appendChild(tip);
   }
 }
-function setSkin(k){ const g=buildSoldierGeo(k); sMesh.geometry.dispose(); sMesh.geometry=g; gMesh.geometry=g; soldierGeo=g; }
 
 // 로비 3D: 부대가 서서 기다리는 장면
 function lobbyScene(dt){
   clock+=dt;
   const n=36;
+  sInst.begin();
   for (let i=0;i<n;i++){ const r=.34*Math.sqrt(i+.5), a=i*2.39996;
-    const bob=Math.abs(Math.sin(clock*4+i*1.3))*.06;
-    m4.makeRotationY(Math.PI+Math.sin(clock*.7+i)*.2); m4.scale(new THREE.Vector3(.9,.9,.9)); m4.setPosition(Math.cos(a)*r, bob, Math.sin(a)*r*.85-1); sMesh.setMatrixAt(i,m4); sMesh.setColorAt(i,white); }
-  sMesh.count=n; sMesh.instanceMatrix.needsUpdate=true; if(sMesh.instanceColor) sMesh.instanceColor.needsUpdate=true;
-  gMesh.count=1; m4.makeRotationY(Math.PI); m4.scale(new THREE.Vector3(2.2,2.2,2.2)); m4.setPosition(0,Math.abs(Math.sin(clock*2))*.1,-4.6); gMesh.setMatrixAt(0,m4); gMesh.instanceMatrix.needsUpdate=true;
-  eMesh.count=0; bMesh.count=0; pMesh.count=0;
+    m4.makeRotationY(Math.PI+Math.sin(clock*.7+i)*.2); m4.scale(_v.set(.9,.9,.9)); m4.setPosition(Math.cos(a)*r, 0, Math.sin(a)*r*.85-1); sInst.put('idle', clock*.6+i*.41, m4, skinTint||white); }
+  m4.makeRotationY(Math.PI); m4.scale(_v.set(1.75,1.75,1.75)); m4.setPosition(0,0,-4.4); sInst.put('idle', clock*.5, m4, giantC);
+  sInst.end();
+  eInst.clear(); bMesh.count=0; pMesh.count=0;
   armyShadow.position.x=0; armyShadow.scale.setScalar(5);
   const ang=clock*.18;
   camera.position.set(Math.sin(ang)*3.2, 4.6, 9.5);
@@ -1443,6 +1516,7 @@ $('title').addEventListener('pointerup',()=>{ initAudio(); goFullscreen(); SND.p
 
 /* ================= 루프 ================= */
 let turbo=1; let last=performance.now(), fpsAcc=0, fpsN=0, lowFps=0;
+let drawCapS=MAXV, drawCapE=EMAX;  // 느린 폰에서는 화면에 그리는 수만 줄임
 function loop(now){
   requestAnimationFrame(loop);
   let rdt=Math.min(.05,(now-last)/1000); last=now;
@@ -1453,13 +1527,13 @@ function loop(now){
   // 느리면 자동으로 화질 낮추기
   fpsAcc+=rdt; fpsN++;
   if (fpsAcc>2){ const fps=fpsN/fpsAcc; fpsAcc=0; fpsN=0;
-    if (fps<38){ lowFps++; if(lowFps>=2){ if(useBloom){ useBloom=false; } else if(pixRatio>1){ pixRatio=Math.max(1,pixRatio-.5); renderer.setPixelRatio(pixRatio); resize(); } lowFps=0; } } else lowFps=0; }
+    if (fps<38){ lowFps++; if(lowFps>=2){ if(useBloom){ useBloom=false; } else if(pixRatio>1){ pixRatio=Math.max(1,pixRatio-.5); renderer.setPixelRatio(pixRatio); resize(); } else if(drawCapS>120){ drawCapS=120; drawCapE=170; } lowFps=0; } } else lowFps=0; }
   if (useBloom) composer.render(); else renderer.render(scene,camera);
 }
 applyTheme(0);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-window.__game = {get state(){return state}, startStage, save, army, get enemies(){return enemies}, skip(d){traveled+=d}, get boss(){return boss}, get events(){return events}, get gates(){return gates}, set turbo(v){turbo=v}, step(dt){update(dt)}};
+window.__game = {get state(){return state}, startStage, save, army, get enemies(){return enemies}, skip(d){traveled+=d}, get boss(){return boss}, get events(){return events}, get gates(){return gates}, set turbo(v){turbo=v}, step(dt){update(dt)}, loadSkin, loadEnemy, loadGLTF, bakeFrames, clipBy, sInst, eInst, THREE, SkeletonUtils, scene, camera, renderer};
 </script>
 </body>
 </html>

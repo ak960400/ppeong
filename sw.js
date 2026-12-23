@@ -1,5 +1,5 @@
 // 뻥튀기 히어로즈 오프라인용 서비스워커 (index 바꿀 때 CACHE 숫자 올리기)
-const CACHE = 'ppeong-heroes-2';
+const CACHE = 'ppeong-heroes-3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
@@ -10,12 +10,15 @@ const CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js',
-  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
 ];
+// 3D 캐릭터 (Kenney Mini Characters · Quaternius 몬스터, 둘 다 CC0)
+const MODELS = ['soldier','female-c','male-g','robot','alien','zombie','knight','weapon-shooter'].map(n => './models/k/' + n + '.glb')
+  .concat(['./models/k/Textures/colormap.png'])
+  .concat(['blob','spiky','crab','cactoro','yeti','mushnub','ghost','dino','bee','alien','golem','squidle','orc','giant','mushking','demon','dragon','bluedemon','skeleton'].map(n => './models/m/' + n + '.glb'));
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
     await c.addAll(CORE);
-    await Promise.all(CDN.map(u => c.add(u).catch(() => {})));
+    await Promise.all(CDN.concat(MODELS).map(u => c.add(u).catch(() => {})));
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
