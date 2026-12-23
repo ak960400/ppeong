@@ -1,5 +1,5 @@
 // 뻥튀기 히어로즈 오프라인용 서비스워커 (index 바꿀 때 CACHE 숫자 올리기)
-const CACHE = 'ppeong-heroes-1';
+const CACHE = 'ppeong-heroes-2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
